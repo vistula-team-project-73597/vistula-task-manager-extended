@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page-width">
+      <h1>Task Manager</h1>
+      <a href="info.json">Student 73597</a>
+    </div>
+  </header>
+  <main class="page-width">
+    <p id="status-message" role="status">Loading tasks…</p>
+    <div class="workspace">
+      <section class="task-panel panel" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Tasks</h2>
+        <div class="filters">
+          <label for="category-filter">Category
+            <select id="category-filter" disabled><option value="">All categories</option></select>
+          </label>
+          <label for="status-filter">Status
+            <select id="status-filter" disabled>
+              <option value="">All statuses</option>
+              <option value="false">Incomplete</option>
+              <option value="true">Completed</option>
+            </select>
+          </label>
+        </div>
+        <div id="task-list" aria-busy="true"></div>
+      </section>
+      <div class="forms">
+        <section class="panel" aria-labelledby="form-heading">
+          <h2 id="form-heading">Add a task</h2>
+          <form id="task-form">
+            <label for="task-title">Title</label>
+            <input id="task-title" name="title" type="text" required disabled>
+            <label for="task-description">Description <span>(optional)</span></label>
+            <textarea id="task-description" name="description" rows="3" disabled></textarea>
+            <label for="task-category">Category</label>
+            <select id="task-category" name="category_id" required disabled></select>
+            <div class="actions">
+              <button id="task-submit" type="submit" disabled>Add task</button>
+              <button id="cancel-edit" class="secondary" type="button" hidden>Cancel editing</button>
+            </div>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="categories-heading">
+          <h2 id="categories-heading">Categories</h2>
+          <ul id="category-list" aria-label="Available categories"></ul>
+          <form id="category-form">
+            <label for="category-name">New category name</label>
+            <div class="inline-form">
+              <input id="category-name" name="name" type="text" required disabled>
+              <button type="submit" disabled>Add category</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
