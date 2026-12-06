@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Contribution - Task Statistics</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .stat-card {
+      background: #f8faf6;
+      border: 1px solid #d5dfd6;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .stat-label {
+      display: block;
+      font-size: .85rem;
+      font-weight: 600;
+      color: #495c52;
+    }
+    .stat-value {
+      display: block;
+      margin-top: 4px;
+      font-family: "PT Serif", Georgia, serif;
+      font-size: 1.6rem;
+      font-weight: 500;
+      color: #173c34;
+    }
+    .category-breakdown {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+    }
+    .category-breakdown li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid #dce4dc;
+      font-size: .95rem;
+    }
+    .category-breakdown li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .category-count {
+      padding: 2px 9px;
+      font-size: .82rem;
+      font-weight: 600;
+      border-radius: 4px;
+      background: #eaf0e7;
+      color: #36573c;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .contributor-note {
+      font-size: .92rem;
+      color: #495c52;
+    }
+    @media (max-width: 540px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page-width">
+      <h1>Task Statistics</h1>
+      <a href="index.html" id="back-to-tasks">Back to Task Manager</a>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <p id="status-message" role="status"></p>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="summary-heading">
+        <div class="toolbar">
+          <h2 id="summary-heading">Overview</h2>
+          <button type="button" id="refresh-statistics">Refresh Statistics</button>
+        </div>
+        <p class="contributor-note">
+          Implemented by Student: <strong id="contributor-student-id">72924</strong>
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Tasks</span>
+            <span class="stat-value" id="total-tasks">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed Tasks</span>
+            <span class="stat-value" id="completed-tasks">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Incomplete Tasks</span>
+            <span class="stat-value" id="incomplete-tasks">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed Percentage</span>
+            <span class="stat-value" id="completion-percentage">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-labelledby="category-breakdown-heading">
+        <h2 id="category-breakdown-heading">Tasks by Category</h2>
+        <ul id="category-stats-list" class="category-breakdown"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    let statsConfig = null;
+
+    function setStatsStatus(msg, isError = false) {
+      const el = document.getElementById("status-message");
+      el.textContent = msg;
+      el.classList.toggle("error", isError);
+    }
+
+    async function loadStatsConfig() {
+      if (statsConfig) return statsConfig;
+      const res = await fetch("config.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("Could not load config.json.");
+      statsConfig = await res.json();
+      statsConfig.supabaseUrl = statsConfig.supabaseUrl.replace(/\/$/, "");
+      return statsConfig;
+    }
+
+    function getStatsHeaders() {
+      const headers = { apikey: statsConfig.supabasePublishableKey };
+      if (statsConfig.schema) {
+        headers["Accept-Profile"] = statsConfig.schema;
+      }
+      return headers;
+    }
+
+    async function fetchAllRows(table, selectQuery) {
+      const rows = [];
+      const pageSize = 100;
+      let offset = 0;
+
+      while (true) {
+        const params = new URLSearchParams({
+          select: selectQuery,
+          limit: String(pageSize),
+          offset: String(offset)
+        });
+        const url = `${statsConfig.supabaseUrl}/rest/v1/${table}?${params.toString()}`;
+        const res = await fetch(url, { headers: getStatsHeaders(), cache: "no-store" });
+        if (!res.ok) throw new Error(`Failed to load ${table} (${res.status}).`);
+        const batch = await res.json();
+        rows.push(...batch);
+        if (batch.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      return rows;
+    }
+
+    function renderStatistics(categories, tasks) {
+      const total = tasks.length;
+      const completed = tasks.filter(t => Boolean(t.completed)).length;
+      const incomplete = total - completed;
+      const percentage = total === 0 ? 0 : Math.round((completed / total) * 1000) / 10;
+
+      document.getElementById("total-tasks").textContent = String(total);
+      document.getElementById("completed-tasks").textContent = String(completed);
+      document.getElementById("incomplete-tasks").textContent = String(incomplete);
+      document.getElementById("completion-percentage").textContent = `${percentage}%`;
+
+      const countsByCategoryId = new Map();
+      let uncategorizedCount = 0;
+
+      for (const task of tasks) {
+        if (task.category_id === null || task.category_id === undefined) {
+          uncategorizedCount += 1;
+        } else {
+          const key = String(task.category_id);
+          countsByCategoryId.set(key, (countsByCategoryId.get(key) || 0) + 1);
+        }
+      }
+
+      const listEl = document.getElementById("category-stats-list");
+      listEl.replaceChildren();
+
+      for (const cat of categories) {
+        const count = countsByCategoryId.get(String(cat.id)) || 0;
+        const li = document.createElement("li");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = cat.name;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "category-count";
+        countSpan.textContent = String(count);
+
+        li.append(nameSpan, countSpan);
+        listEl.append(li);
+      }
+
+      if (uncategorizedCount > 0 || categories.length === 0) {
+        const li = document.createElement("li");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = "Uncategorized";
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "category-count";
+        countSpan.textContent = String(uncategorizedCount);
+
+        li.append(nameSpan, countSpan);
+        listEl.append(li);
+      }
+    }
+
+    async function refreshStatistics() {
+      const btn = document.getElementById("refresh-statistics");
+      btn.disabled = true;
+      setStatsStatus("Loading statistics...");
+      try {
+        await loadStatsConfig();
+        const table = statsConfig.tableName || "tasks";
+        const [categories, tasks] = await Promise.all([
+          fetchAllRows("categories", "id,name"),
+          fetchAllRows(table, "id,completed,category_id")
+        ]);
+        renderStatistics(categories, tasks);
+        setStatsStatus("");
+      } catch (err) {
+        setStatsStatus(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("refresh-statistics").addEventListener("click", refreshStatistics);
+    window.addEventListener("DOMContentLoaded", refreshStatistics);
+  </script>
+</body>
+</html>
