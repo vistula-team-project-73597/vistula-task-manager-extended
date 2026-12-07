@@ -72,3 +72,12 @@ Open the application and run this JavaScript in the browser's developer console.
   }
 })();
 ```
+
+## Task statistics
+
+The [statistics page](https://vistula-team-project-73597.github.io/vistula-task-manager-extended/statistics.html) shows the total, completed and incomplete tasks, completion percentage and task count in each category. Select **Refresh Statistics** to load the latest data from Supabase.
+
+## Merged pull requests
+
+- [72924 added the statistics page to this application](https://github.com/vistula-team-project-73597/vistula-task-manager-extended/pull/1)
+- [73597 added the statistics page to the partner's application](https://github.com/vistula-team-project-72924-new/vistula-task-manager-extended/pull/1)
