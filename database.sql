@@ -15,6 +15,9 @@ create table if not exists task_manager_extended.tasks (
     category_id bigint not null references task_manager_extended.categories(id)
 );
 
+alter table task_manager_extended.tasks
+    add column if not exists color text check (color in ('blue', 'green', 'red', 'yellow'));
+
 create index if not exists tasks_category_id_idx
     on task_manager_extended.tasks (category_id);
 
@@ -23,8 +26,8 @@ alter table task_manager_extended.tasks enable row level security;
 
 grant usage on schema task_manager_extended to anon;
 grant select, insert (name) on task_manager_extended.categories to anon;
-grant select, delete, insert (title, description, completed, category_id),
-    update (title, description, completed, category_id)
+grant select, delete, insert (title, description, completed, category_id, color),
+    update (title, description, completed, category_id, color)
     on task_manager_extended.tasks to anon;
 
 do $$

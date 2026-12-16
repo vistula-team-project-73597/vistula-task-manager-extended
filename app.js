@@ -4,6 +4,7 @@ const taskForm = document.getElementById("task-form");
 const titleInput = document.getElementById("task-title");
 const descriptionInput = document.getElementById("task-description");
 const taskCategory = document.getElementById("task-category");
+const taskColor = document.getElementById("task-color");
 const submitButton = document.getElementById("task-submit");
 const cancelButton = document.getElementById("cancel-edit");
 const formHeading = document.getElementById("form-heading");
@@ -12,6 +13,7 @@ const categoryName = document.getElementById("category-name");
 const categoryList = document.getElementById("category-list");
 const categoryFilter = document.getElementById("category-filter");
 const statusFilter = document.getElementById("status-filter");
+const taskSort = document.getElementById("task-sort");
 const taskList = document.getElementById("task-list");
 const statusMessage = document.getElementById("status-message");
 
@@ -104,6 +106,7 @@ function editTask(task) {
   titleInput.value = task.title;
   descriptionInput.value = task.description || "";
   taskCategory.value = String(task.category_id);
+  taskColor.value = task.color || "";
   formHeading.textContent = "Edit task";
   submitButton.textContent = "Save changes";
   cancelButton.hidden = false;
@@ -137,6 +140,11 @@ function renderTasks(tasks) {
       textElement("span", "task-category", task.categories.name),
       textElement("span", "task-status", task.completed ? "Completed" : "Incomplete")
     );
+    if (task.color) {
+      const colorLabel = textElement("span", "task-color", task.color);
+      colorLabel.dataset.color = task.color;
+      meta.append(colorLabel);
+    }
     const actions = document.createElement("div");
     actions.className = "actions";
     for (const [className, label, handler] of [
@@ -156,7 +164,8 @@ function renderTasks(tasks) {
 }
 
 async function loadTasks() {
-  const filters = { select: "*,categories(name)", order: "id.desc" };
+  const order = taskSort.value === "color" ? "color.asc.nullslast,id.desc" : "id.desc";
+  const filters = { select: "*,categories(name)", order };
   if (categoryFilter.value) filters.category_id = "eq." + categoryFilter.value;
   if (statusFilter.value) filters.completed = "eq." + statusFilter.value;
   renderTasks(await readAll("tasks", filters));
@@ -215,7 +224,12 @@ taskForm.addEventListener("submit", event => {
     titleInput.focus();
     return;
   }
-  const task = { title, description: descriptionInput.value.trim(), category_id: taskCategory.value };
+  const task = {
+    title,
+    description: descriptionInput.value.trim(),
+    category_id: taskCategory.value,
+    color: taskColor.value || null
+  };
   const editing = editingId !== null;
   perform(async () => {
     if (editing) {
@@ -250,11 +264,11 @@ categoryForm.addEventListener("submit", event => {
   }, "Category added.");
 });
 
-for (const filter of [categoryFilter, statusFilter]) {
+for (const filter of [categoryFilter, statusFilter, taskSort]) {
   filter.addEventListener("change", () => perform(async () => {
     taskList.replaceChildren();
     await loadTasks();
-  }, "Filters applied."));
+  }, filter === taskSort ? "Sort order updated." : "Filters applied."));
 }
 
 async function initialize() {

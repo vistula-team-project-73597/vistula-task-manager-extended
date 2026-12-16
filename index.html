@@ -31,6 +31,12 @@
               <option value="true">Completed</option>
             </select>
           </label>
+          <label for="task-sort">Sort by
+            <select id="task-sort" disabled>
+              <option value="recent">Newest first</option>
+              <option value="color">Color</option>
+            </select>
+          </label>
         </div>
         <div id="task-list" aria-busy="true"></div>
       </section>
@@ -44,6 +50,14 @@
             <textarea id="task-description" name="description" rows="3" disabled></textarea>
             <label for="task-category">Category</label>
             <select id="task-category" name="category_id" required disabled></select>
+            <label for="task-color">Color <span>(optional)</span></label>
+            <select id="task-color" name="color" disabled>
+              <option value="">No color</option>
+              <option value="blue">Blue</option>
+              <option value="green">Green</option>
+              <option value="red">Red</option>
+              <option value="yellow">Yellow</option>
+            </select>
             <div class="actions">
               <button id="task-submit" type="submit" disabled>Add task</button>
               <button id="cancel-edit" class="secondary" type="button" hidden>Cancel editing</button>

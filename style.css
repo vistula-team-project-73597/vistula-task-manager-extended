@@ -54,6 +54,11 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .
 .task-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .task-status { background: #f4ede0; color: #72521d; }
 .completed .task-status { background: #dceee4; color: #205a3a; }
+.task-color { padding: 2px 9px; font-size: .82rem; border-radius: 4px; text-transform: capitalize; }
+.task-color[data-color="blue"] { background: #e5effb; color: #214f79; }
+.task-color[data-color="green"] { background: #dceee4; color: #205a3a; }
+.task-color[data-color="red"] { background: #f9e6e3; color: #842d2a; }
+.task-color[data-color="yellow"] { background: #fff1c9; color: #674b12; }
 .task-item .actions { margin-top: 12px; }
 .task-item button { padding: 5px 10px; }
 .empty-list { color: #4a5d53; padding-block: 28px 8px; }
